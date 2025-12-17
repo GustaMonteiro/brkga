@@ -5,8 +5,8 @@ import random
 
 def calculate_fitness(solution_vector: list[int], df: pd.DataFrame, tpm_limit: float) -> float:
     """
-    solution_vector: binário [0, 1, 0...]
-    Retorna o custo total (penalizado se estourar o limite).
+    solution_vector: binary [0, 1, 0...]
+    Returns the total cost (penalized if exceeds the limit).
     """
     tpm_usage = 0
     total_cost = 0
@@ -16,13 +16,13 @@ def calculate_fitness(solution_vector: list[int], df: pd.DataFrame, tpm_limit: f
 
         if choice == 1: # TPM
             tpm_usage += task['tpm_cost_ms']
-            total_cost += task['tpm_cost_ms'] # Custo é só o tempo
+            total_cost += task['tpm_cost_ms'] # Cost is just the time
         else: # CPU
-            # Custo = Tempo CPU + Penalidade Segurança
+            # Cost = CPU Time + Security Penalty
             total_cost += task['cpu_cost_ms'] + task['security_priority']
 
-    # PENALIDADE DE INVIABILIDADE (Para o BRKGA aprender a não estourar)
-    # Se estourar o limite do TPM, aplicamos um custo infinito ou muito alto
+    # INFEASIBILITY PENALTY (So BRKGA learns not to exceed)
+    # If TPM limit is exceeded, we apply an infinite or very high cost
     if tpm_usage > tpm_limit:
         return float('inf')
 
@@ -35,20 +35,19 @@ class BRKGA_Knapsack:
         self.n = len(df)
         self.pop_size = pop_size
         self.num_gens = num_gens
-        self.population = np.random.rand(self.pop_size, self.n) # Chaves aleatórias
+        self.population = np.random.rand(self.pop_size, self.n) # Random keys
 
     def decode(self, chromosome: np.ndarray) -> list[int]:
         """
-        DECODER INTELIGENTE PARA MOCHILA:
-        O cromossomo define a PRIORIDADE de inserção.
-        Não usamos 0.5 como corte. Usamos a ordem dos valores.
+        INTELLIGENT DECODER FOR KNAPSACK:
+        The chromosome defines the insertion PRIORITY.
         """
-        # Cria lista de tuplas (valor_gene, indice_tarefa)
+        # Create list of tuples (gene_value, task_index)
         priority_list: list[tuple[float, int]] = []
         for i, gene_val in enumerate(chromosome):
             priority_list.append((gene_val, i))
 
-        # Ordena: genes maiores indicam maior prioridade para entrar no TPM
+        # Sort: larger genes indicate higher priority to enter TPM
         priority_list.sort(key=lambda x: x[0], reverse=True)
 
         solution = [0] * self.n
@@ -57,15 +56,15 @@ class BRKGA_Knapsack:
         for _, original_idx in priority_list:
             task_weight = self.df.iloc[original_idx]['tpm_cost_ms']
 
-            # Heurística do Decoder: Tenta colocar no TPM se couber
+            # Decoder Heuristic: Try to place in TPM if it fits
             if current_usage + task_weight <= self.tpm_limit:
 
-                # Verificação extra: Vale a pena matematicamente?
-                # (Opcional, mas ajuda o decoder a convergir mais rápido)
+                # Extra check: Is it mathematically worth it?
+                # (Optional, but helps the decoder converge faster)
                 cost_cpu = self.df.iloc[original_idx]['cpu_cost_ms'] + self.df.iloc[original_idx]['security_priority']
                 cost_tpm = task_weight
 
-                if cost_cpu > cost_tpm: # Só coloca se o TPM for vantajoso em custo
+                if cost_cpu > cost_tpm: # Only place if TPM is cost-effective
                     solution[original_idx] = 1
                     current_usage += task_weight
 
@@ -87,7 +86,7 @@ class BRKGA_Knapsack:
             scored_pop.sort(key=lambda x: x[0])
 
             if g % 10 == 0:
-                print(f"Gen {g}: Melhor Custo = {scored_pop[0][0]:.2f}")
+                print(f"Gen {g}: Best Cost = {scored_pop[0][0]:.2f}")
 
             elites = [x[1] for x in scored_pop[:elite_size]]
             mutants = np.random.rand(mutant_size, self.n)

@@ -2,9 +2,9 @@ import pandas as pd
 from typing import Any
 
 def solve_greedy_knapsack(df: pd.DataFrame, tpm_limit: int):
-    # 1. Calcular o "Lucro" de mover cada tarefa para o TPM
-    # Lucro = (Custo_CPU_Total) - (Custo_TPM)
-    # Se Lucro < 0, a tarefa é pior no TPM mesmo sem considerar o limite (TPM muito lento e prioridade baixa)
+    # 1. Calculate the "Profit" of moving each task to TPM
+    # Profit = (Total_CPU_Cost) - (TPM_Cost)
+    # If Profit < 0, the task is worse on TPM even without considering the limit (TPM too slow and priority low)
 
     tasks: list[dict[str, Any]] = []
     for idx, row in df.iterrows():
@@ -12,7 +12,7 @@ def solve_greedy_knapsack(df: pd.DataFrame, tpm_limit: int):
         cost_on_tpm = row['tpm_cost_ms']
         profit = cost_on_cpu - cost_on_tpm
 
-        # Razão Lucro / Peso (Peso é o tempo gasto no TPM)
+        # Profit / Weight Ratio (Weight is the time spent on TPM)
         ratio = profit / cost_on_tpm if cost_on_tpm > 0 else 0
 
         tasks.append({
@@ -22,17 +22,17 @@ def solve_greedy_knapsack(df: pd.DataFrame, tpm_limit: int):
             'ratio': ratio
         })
 
-    # 2. Ordenar pelo melhor custo-benefício (Ratio decrescente)
-    # Só consideramos tarefas onde o lucro é positivo
+    # 2. Sort by best cost-benefit (Ratio descending)
+    # Only consider tasks where profit is positive
     tasks.sort(key=lambda x: x['ratio'], reverse=True)
 
     current_tpm_time = 0
-    solution = [0] * len(df) # Começa tudo na CPU
+    solution = [0] * len(df) # Start everything on CPU
 
     for t in tasks:
-        if t['profit'] > 0: # Só vale a pena se tiver ganho real
+        if t['profit'] > 0: # Only worthwhile if there's real gain
             if current_tpm_time + t['weight'] <= tpm_limit:
-                # Cabe na mochila (TPM)!
+                # Fits in the knapsack (TPM)!
                 solution[t['original_index']] = 1
                 current_tpm_time += t['weight']
 
