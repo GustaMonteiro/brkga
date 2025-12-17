@@ -70,12 +70,12 @@ class BRKGA_Knapsack:
 
         return solution
 
-    def evolve(self) -> tuple[list[int], float, list[dict]]:
+    def evolve(self) -> tuple[list[int], float, list[dict[str, float]]]:
         elite_size = int(self.pop_size * 0.2)
         mutant_size = int(self.pop_size * 0.1)
 
         scored_pop: list[tuple[float, np.ndarray]] = []
-        history: list[dict] = []
+        history: list[dict[str, float]] = []
 
         for g in range(self.num_gens):
             scored_pop = []
@@ -92,7 +92,7 @@ class BRKGA_Knapsack:
             history.append({
                 "generation": g,
                 "best_fitness": best_fitness,
-                "avg_fitness": avg_fitness
+                "avg_fitness": avg_fitness # type: ignore
             })
 
             if g % 10 == 0:
