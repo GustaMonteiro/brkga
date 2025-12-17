@@ -1,9 +1,29 @@
 import numpy as np
 import random
+import matplotlib.pyplot as plt
 
 from dataset_generators import generate_dataset_constrained, generate_adversarial_dataset
 from brkga import BRKGA_Knapsack, calculate_fitness
 from greedy_solver import solve_greedy_knapsack
+
+def plot_convergence(history: list[dict], title: str = "BRKGA Convergence"):
+    """
+    Plot the convergence of best fitness and average fitness across generations.
+    """
+    gens = [h["generation"] for h in history]
+    best = [h["best_fitness"] for h in history]
+    avg = [h["avg_fitness"] for h in history]
+
+    plt.figure(figsize=(10, 5))
+    plt.plot(gens, best, marker='.', label='Best Fitness', linewidth=2)
+    plt.plot(gens, avg, marker='.', label='Average Fitness', linewidth=2, alpha=0.7)
+    plt.xlabel('Generation')
+    plt.ylabel('Fitness (Cost)')
+    plt.title(title)
+    plt.grid(True, alpha=0.3)
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
 
 def with_adversarial_dataset(num_tasks: int = 150, num_gens: int = 60, pop_size: int = 200, tpm_limit: float = 0.1):
     df, limit = generate_adversarial_dataset(num_tasks=num_tasks, tpm_limit=tpm_limit)
@@ -16,11 +36,14 @@ def with_adversarial_dataset(num_tasks: int = 150, num_gens: int = 60, pop_size:
 
     print(f"\n--- BRKGA (Priority Decoder) ---")
     solver = BRKGA_Knapsack(df, limit, num_gens=num_gens, pop_size=pop_size)
-    brkga_sol, brkga_cost = solver.evolve()
+    brkga_sol, brkga_cost, history = solver.evolve()
     tpm_used_b = df[np.array(brkga_sol) == 1]['tpm_cost_ms'].sum() # type: ignore
     print(f"Cost: {brkga_cost:.2f} | TPM Used: {tpm_used_b}/{limit}")
 
     print(f"BRKGA Advantage over Greedy: {greedy_cost - brkga_cost:.2f}")
+    
+    # Plot convergence
+    plot_convergence(history, "BRKGA Convergence - Adversarial Dataset")
 
 def with_constrained_dataset(num_tasks: int = 150, num_gens: int = 60, pop_size: int = 200, tpm_limit: float = 0.1):
     df, limit = generate_dataset_constrained(num_tasks=num_tasks, tpm_limit=tpm_limit)
@@ -32,11 +55,14 @@ def with_constrained_dataset(num_tasks: int = 150, num_gens: int = 60, pop_size:
 
     print(f"\n--- BRKGA (Priority Decoder) ---")
     solver = BRKGA_Knapsack(df, limit, num_gens=num_gens, pop_size=pop_size)
-    brkga_sol, brkga_cost = solver.evolve()
+    brkga_sol, brkga_cost, history = solver.evolve()
     tpm_used_b = df[np.array(brkga_sol) == 1]['tpm_cost_ms'].sum() # type: ignore
     print(f"Cost: {brkga_cost:.2f} | TPM Used: {tpm_used_b}/{limit}")
 
     print(f"BRKGA Advantage over Greedy: {greedy_cost - brkga_cost:.2f}")
+    
+    # Plot convergence
+    plot_convergence(history, "BRKGA Convergence - Constrained Dataset")
 
 
 if __name__ == "__main__":

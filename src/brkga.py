@@ -70,11 +70,12 @@ class BRKGA_Knapsack:
 
         return solution
 
-    def evolve(self) -> tuple[list[int], float]:
+    def evolve(self) -> tuple[list[int], float, list[dict]]:
         elite_size = int(self.pop_size * 0.2)
         mutant_size = int(self.pop_size * 0.1)
 
         scored_pop: list[tuple[float, np.ndarray]] = []
+        history: list[dict] = []
 
         for g in range(self.num_gens):
             scored_pop = []
@@ -84,6 +85,15 @@ class BRKGA_Knapsack:
                 scored_pop.append((fit, chrom))
 
             scored_pop.sort(key=lambda x: x[0])
+
+            # Track convergence history
+            best_fitness = scored_pop[0][0]
+            avg_fitness = np.mean([x[0] for x in scored_pop if x[0] != float('inf')])
+            history.append({
+                "generation": g,
+                "best_fitness": best_fitness,
+                "avg_fitness": avg_fitness
+            })
 
             if g % 10 == 0:
                 print(f"Gen {g}: Best Cost = {scored_pop[0][0]:.2f}")
@@ -103,4 +113,4 @@ class BRKGA_Knapsack:
             self.population = np.vstack((elites, offspring, mutants))
 
         best_chrom = scored_pop[0][1]
-        return self.decode(best_chrom), scored_pop[0][0]
+        return self.decode(best_chrom), scored_pop[0][0], history
